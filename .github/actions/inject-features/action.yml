@@ -67,6 +67,11 @@ runs:
           echo '#include <asm/pgtable.h>' > include/linux/pgtable.h
         fi
 
+        if [ -f include/linux/uaccess.h ] && ! grep -q 'strncpy_from_user_nofault' include/linux/uaccess.h; then
+          echo "🔧 Adding strncpy_from_user_nofault shim for 4.14..."
+          python3 -c "from pathlib import Path;p=Path('include/linux/uaccess.h');s=p.read_text();lines=s.splitlines();idx=max(i for i,l in enumerate(lines) if l.strip().startswith('#endif'));lines[idx:idx]=['static inline long strncpy_from_user_nofault(char *dst, const void __user *unsafe_addr, long count)','{','    return strncpy_from_user(dst, unsafe_addr, count);','}'];p.write_text(chr(10).join(lines)+chr(10)) if 'strncpy_from_user_nofault' not in s else None"
+        fi
+
         DEFCONFIG="arch/arm64/configs/${{ inputs.defconfig }}"
 
         # Helper function untuk menyisipkan CONFIG ke defconfig tanpa duplikasi
