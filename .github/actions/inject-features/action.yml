@@ -49,6 +49,15 @@ runs:
       shell: bash
       run: |
         cd kernel-source
+
+        # 4.14 KSU compatibility: modern KernelSU forks expect syscall_fn_t
+        if [ -f include/linux/syscalls.h ] && ! grep -q 'typedef.*syscall_fn_t' include/linux/syscalls.h; then
+          echo "🔧 Adding syscall_fn_t typedef for 4.14..."
+          sed -i '0,/#include </s//struct pt_regs;
+typedef long (*syscall_fn_t)(const struct pt_regs *regs);
+#include </' include/linux/syscalls.h
+        fi
+
         DEFCONFIG="arch/arm64/configs/${{ inputs.defconfig }}"
 
         # Helper function untuk menyisipkan CONFIG ke defconfig tanpa duplikasi
