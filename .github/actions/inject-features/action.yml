@@ -56,6 +56,11 @@ runs:
           python3 -c "from pathlib import Path;p=Path('include/linux/syscalls.h');s=p.read_text();lines=s.splitlines();idx=max(i for i,l in enumerate(lines) if l.strip().startswith('#endif'));lines.insert(idx,'struct pt_regs;');lines.insert(idx+1,'typedef long (*syscall_fn_t)(const struct pt_regs *regs);');p.write_text(chr(10).join(lines)+chr(10)) if 'syscall_fn_t' not in s else None"
         fi
 
+        if [ -f drivers/kernelsu/hook/syscall_hook.h ] && ! grep -q 'typedef.*syscall_fn_t' drivers/kernelsu/hook/syscall_hook.h; then
+          echo "🔧 Adding syscall_fn_t typedef to KSU header..."
+          python3 -c "from pathlib import Path;p=Path('drivers/kernelsu/hook/syscall_hook.h');s=p.read_text();p.write_text('struct pt_regs;'+chr(10)+'typedef long (*syscall_fn_t)(const struct pt_regs *regs);'+chr(10)+s) if 'syscall_fn_t' not in s else None"
+        fi
+
         DEFCONFIG="arch/arm64/configs/${{ inputs.defconfig }}"
 
         # Helper function untuk menyisipkan CONFIG ke defconfig tanpa duplikasi
