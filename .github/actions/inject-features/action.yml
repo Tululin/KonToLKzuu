@@ -62,6 +62,11 @@ runs:
           python3 -c "import sys;from pathlib import Path;p=Path(sys.argv[1]);s=p.read_text();lines=s.splitlines();idx=next((i for i,l in enumerate(lines) if l.strip().startswith('#define')),0);lines[idx+1:idx+1]=['#if defined(__aarch64__)','typedef long (*syscall_fn_t)(const struct pt_regs *);','#endif'];p.write_text(chr(10).join(lines)+chr(10))" "$H"
         fi
 
+        if [ ! -f include/linux/pgtable.h ]; then
+          echo "🔧 Creating linux/pgtable.h shim for 4.14..."
+          echo '#include <asm/pgtable.h>' > include/linux/pgtable.h
+        fi
+
         DEFCONFIG="arch/arm64/configs/${{ inputs.defconfig }}"
 
         # Helper function untuk menyisipkan CONFIG ke defconfig tanpa duplikasi
