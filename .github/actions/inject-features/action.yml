@@ -56,9 +56,10 @@ runs:
           python3 -c "from pathlib import Path;p=Path('include/linux/syscalls.h');s=p.read_text();lines=s.splitlines();idx=max(i for i,l in enumerate(lines) if l.strip().startswith('#endif'));lines.insert(idx,'struct pt_regs;');lines.insert(idx+1,'typedef long (*syscall_fn_t)(const struct pt_regs *regs);');p.write_text(chr(10).join(lines)+chr(10)) if 'syscall_fn_t' not in s else None"
         fi
 
-        if [ -f drivers/kernelsu/hook/syscall_hook.h ] && ! grep -q 'typedef.*syscall_fn_t' drivers/kernelsu/hook/syscall_hook.h; then
-          echo "🔧 Adding syscall_fn_t typedef to KSU header..."
-          python3 -c "from pathlib import Path;p=Path('drivers/kernelsu/hook/syscall_hook.h');s=p.read_text();p.write_text('struct pt_regs;'+chr(10)+'typedef long (*syscall_fn_t)(const struct pt_regs *regs);'+chr(10)+s) if 'syscall_fn_t' not in s else None"
+        H=$(find drivers -path '*hook/syscall_hook.h' | head -n 1)
+        if [ -n "$H" ] && ! grep -q 'defined(__aarch64__)' "$H"; then
+          echo "🔧 Adding aarch64 syscall_fn_t to $H"
+          python3 -c "import sys;from pathlib import Path;p=Path(sys.argv[1]);s=p.read_text();lines=s.splitlines();idx=next((i for i,l in enumerate(lines) if l.strip().startswith('#define')),0);lines[idx+1:idx+1]=['#if defined(__aarch64__)','typedef long (*syscall_fn_t)(const struct pt_regs *);','#endif'];p.write_text(chr(10).join(lines)+chr(10))" "$H"
         fi
 
         DEFCONFIG="arch/arm64/configs/${{ inputs.defconfig }}"
